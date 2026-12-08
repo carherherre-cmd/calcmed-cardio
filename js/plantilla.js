@@ -1,6 +1,7 @@
 import { formatearNumero } from "../lib/redondeo.js";
 import { parsearDecimal } from "../lib/validar.js";
 import { asegurarAviso } from "./aviso.js";
+import { crearGestoCalcular, debeDescartarResultado } from "./gesto-calcular.js";
 import "./registrar-sw.js";
 
 const AVISO_EXPERIMENTAL = "Experimental / sin validación externa";
@@ -134,14 +135,25 @@ export function montarCalculadora(raiz, def) {
   );
 
   raiz.dataset.calculadora = def.id ?? "";
-  let habiaResultado = false;
+  let textosCalculados = null;
+  const botonCalcular = acciones.querySelector(".boton-primario");
+
+  function textosActuales() {
+    const actual = {};
+    for (const [id, control] of controles) actual[id] = control.input.value;
+    return actual;
+  }
+
+  function descartarResultado() {
+    textosCalculados = null;
+    pintarVacio(resultados);
+  }
 
   formulario.addEventListener("submit", (evento) => {
     evento.preventDefault();
     const { valores, errores } = leerValores(controles);
     if (errores.length > 0) {
-      habiaResultado = false;
-      pintarVacio(resultados);
+      descartarResultado();
       anuncio.textContent = errores.map((item) => item.mensaje).join(" ");
       errores[0].input.focus();
       return;
@@ -158,29 +170,40 @@ export function montarCalculadora(raiz, def) {
         mostrarError(controles.get(error.campo), mensaje);
         controles.get(error.campo).input.focus();
       }
-      habiaResultado = false;
-      pintarVacio(resultados);
+      descartarResultado();
       anuncio.textContent = mensaje;
       return;
     }
 
+    textosCalculados = textosActuales();
     pintarResultados(resultados, salida);
-    habiaResultado = true;
     anuncio.textContent = salida
       .map((item) => {
         const unidad = item.unidadLarga || item.unidad;
         return `${item.titulo}: ${formatearNumero(item.valor, 2)} ${unidad}. ${item.interpretacion}`;
       })
       .join(" ");
+    bloqueResultado.scrollIntoView({ block: "nearest", behavior: "auto" });
   });
+
+  const gesto = crearGestoCalcular({
+    solicitar() {
+      formulario.requestSubmit(botonCalcular);
+    },
+  });
+  botonCalcular.addEventListener("pointerdown", (evento) => gesto.alBajarPuntero(evento));
+  botonCalcular.addEventListener("pointerup", (evento) => {
+    gesto.alSubirPuntero(evento, punteroDentro(botonCalcular, evento));
+  });
+  botonCalcular.addEventListener("pointercancel", () => gesto.alCancelar());
+  botonCalcular.addEventListener("click", (evento) => gesto.alClick(evento));
 
   acciones.querySelector(".boton-secundario").addEventListener("click", () => {
     formulario.reset();
     for (const control of controles.values()) {
       mostrarError(control, "");
     }
-    habiaResultado = false;
-    pintarVacio(resultados);
+    descartarResultado();
     anuncio.textContent = "";
     controles.values().next().value.input.focus();
   });
@@ -188,9 +211,9 @@ export function montarCalculadora(raiz, def) {
   for (const control of controles.values()) {
     control.input.addEventListener("input", () => {
       mostrarError(control, "");
-      if (!habiaResultado) return;
-      habiaResultado = false;
-      pintarVacio(resultados);
+      if (!debeDescartarResultado(textosCalculados, textosActuales())) return;
+      descartarResultado();
+      anuncio.textContent = "";
     });
   }
 }
@@ -294,6 +317,14 @@ function pintarResultados(contenedor, lista) {
     fragmento.append(tarjeta);
   }
   contenedor.replaceChildren(fragmento);
+}
+
+function punteroDentro(elemento, evento) {
+  if (evento.target instanceof Node && elemento.contains(evento.target)) return true;
+  if (typeof evento.clientX !== "number" || typeof evento.clientY !== "number") return false;
+  const rect = elemento.getBoundingClientRect();
+  return evento.clientX >= rect.left && evento.clientX <= rect.right
+    && evento.clientY >= rect.top && evento.clientY <= rect.bottom;
 }
 
 function textoNumero(valor) {

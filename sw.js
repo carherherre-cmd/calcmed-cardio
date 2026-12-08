@@ -6,7 +6,7 @@
  * 2. Aumente CACHE_VERSION. Eso cambia este archivo, el navegador instala
  *    una caché nueva y borra la anterior.
  */
-const CACHE_VERSION = "1";
+const CACHE_VERSION = "2";
 const CACHE = `calcmed-v${CACHE_VERSION}`;
 
 const PRECACHE = [
@@ -14,6 +14,7 @@ const PRECACHE = [
   "./manifest.webmanifest",
   "./css/app.css",
   "./js/aviso.js",
+  "./js/gesto-calcular.js",
   "./js/inicio.js",
   "./js/plantilla.js",
   "./js/registrar-sw.js",

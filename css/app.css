@@ -377,6 +377,12 @@ a:hover {
   flex-direction: column;
   gap: 0.6rem;
   margin-top: 1rem;
+  scroll-margin-bottom: 5.5rem;
+}
+
+.bloque,
+.resultados {
+  scroll-margin-bottom: 5.5rem;
 }
 
 .boton {
