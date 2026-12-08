@@ -1,0 +1,12 @@
+{
+  "name": "calcmed-cardio",
+  "private": true,
+  "type": "module",
+  "description": "Calculadoras clínicas de apoyo en cardiología. Sitio estático, sin servidor.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
